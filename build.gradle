@@ -1,0 +1,78 @@
+plugins {
+    id 'java-library'
+    id 'com.vanniktech.maven.publish' version '0.34.0'
+    id 'com.diffplug.spotless' version '7.0.2'
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Publishes to Maven Central (Central Portal). Adds sources and javadoc jars.
+// Credentials and signing key come from ~/.gradle/gradle.properties or
+// ORG_GRADLE_PROJECT_* env vars: mavenCentralUsername, mavenCentralPassword,
+// signingInMemoryKey, signingInMemoryKeyPassword.
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+    coordinates(group.toString(), 'jlocalstorage', version.toString())
+    pom {
+        name = 'jlocalstorage'
+        description = 'Key-value byte storage for Java, backed by BytesDB, a small crash-safe file database'
+        url = 'https://github.com/lincketheo/jlocalstorage'
+        licenses {
+            license {
+                name = 'The Apache License, Version 2.0'
+                url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+            }
+        }
+        developers {
+            developer {
+                id = 'lincketheo'
+                name = 'Theo Lincke'
+                url = 'https://github.com/lincketheo'
+            }
+        }
+        scm {
+            url = 'https://github.com/lincketheo/jlocalstorage'
+            connection = 'scm:git:https://github.com/lincketheo/jlocalstorage.git'
+            developerConnection = 'scm:git:ssh://git@github.com/lincketheo/jlocalstorage.git'
+        }
+    }
+}
+
+spotless {
+    // Do not fail `./gradlew build` on formatting. Run `./gradlew spotlessCheck` to check.
+    enforceCheck = false
+    java {
+        target 'src/**/*.java'
+        palantirJavaFormat()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+tasks.register('format') {
+    group = 'formatting'
+    description = 'Formats all Java sources (alias for spotlessApply).'
+    dependsOn 'spotlessApply'
+}
+
+javadoc {
+    options.addStringOption('Xdoclint:all,-missing', '-quiet')
+}
